@@ -73,10 +73,10 @@ assign vram_a = dma_a;
 
 logic [7:0] bg_q;
 logic [7:0] bg_ra;
-assign pr_i[0].a_addr = {5'd0, dma_a};
+assign pr_i[0].a_addr = {6'd0, dma_a};
 assign pr_i[0].a_d    = vram_d;
 assign pr_i[0].a_we   = dma_win && div == 4'd4;
-assign pr_i[0].b_addr = {5'd0, {vv[7:3], hh[7:3]}};
+assign pr_i[0].b_addr = {6'd0, {vv[7:3], hh[7:3]}};
 assign pr_i[0].b_d    = 8'd0;
 assign pr_i[0].b_we   = 1'b0;
 assign bg_q = pr_o[0].b_q;
@@ -165,10 +165,10 @@ always_ff @(posedge clk) begin
 end
 
 logic [7:0] lb_q;
-assign pr_i[1].a_addr = {6'd0, lb_wa};
+assign pr_i[1].a_addr = {7'd0, lb_wa};
 assign pr_i[1].a_d    = {4'd0, lb_wd};
 assign pr_i[1].a_we   = lb_we;
-assign pr_i[1].b_addr = {6'd0, {~bank, hh}};
+assign pr_i[1].b_addr = {7'd0, {~bank, hh}};
 assign pr_i[1].b_d    = 8'd0;
 assign pr_i[1].b_we   = 1'b0;
 assign lb_q = pr_o[1].b_q;

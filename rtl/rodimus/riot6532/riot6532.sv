@@ -1,5 +1,7 @@
 //  MOS 6532 RIOT (128 B RAM, two 8-bit ports, interval timer); single clock, qualified by the E enable
-//  Based on MAME mos6530.cpp (Curt Coder, BSD-3-Clause)
+//  SPDX-License-Identifier: BSD-3-Clause
+//  Copyright (C) 2026 Rodimus
+//  Based on MAME src/devices/machine/mos6530.cpp, mos6532_device (license:BSD-3-Clause, copyright-holders: Curt Coder)
 //  timer write : A2=1 A4=1, A1:A0 = /1 /8 /64 /1024, A3 = timer IRQ enable; IRQ after 1 + N*P E clocks, then /1 spin
 //  timer read  : A2=1 A0=0, A3 = timer IRQ enable; clears the timer flag (not if set this cycle), restarts a spin
 //  flag read   : A2=1 A0=1 -> {timer, PA7 edge, 6'b0}; clears the edge flag

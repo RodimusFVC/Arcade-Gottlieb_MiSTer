@@ -80,7 +80,9 @@ always_ff @(posedge clk) begin
 end
 assign mcl86_0_i.reset     = cpu_reset;
 assign mcl86_0_i.cpu_clk   = cpu_clk;
-assign mcl86_0_i.nmi       = vblank_rise & ~pause;
+// NMI = the VBLANK level (schematic: VBLANK to B1 pin 17). The 8088 latches the NMI edge on its ce (every 16 clk), so a
+// 1-clk pulse would be missed. No pause gate: pause stops cpu_clk, so the 8088 gets no ce and samples nothing.
+assign mcl86_0_i.nmi       = video_vblank;
 assign mcl86_0_i.intr      = 1'b0;
 assign mcl86_0_i.req_rdata = req_rdata;
 assign mcl86_0_i.req_ack   = req_ack;
@@ -128,10 +130,10 @@ logic [7:0] spram_va, vram_vd, chram_vd, spram_vd;
 
 // NVRAM stored inverted on both ports: unloaded (BRAM powers up 00) it reads FF
 logic [7:0] nv_qn, nv_doutn;
-assign pr_i[0].a_addr = {3'd0, a[11:0]};
+assign pr_i[0].a_addr = {4'd0, a[11:0]};
 assign pr_i[0].a_d    = ~req_wdata;
 assign pr_i[0].a_we   = wr & in_nv;
-assign pr_i[0].b_addr = {3'd0, nv_addr};
+assign pr_i[0].b_addr = {4'd0, nv_addr};
 assign pr_i[0].b_d    = ~nv_din;
 assign pr_i[0].b_we   = nv_we;
 assign nv_qn = pr_o[0].a_q;
@@ -140,36 +142,36 @@ assign nv_q    = ~nv_qn;
 assign nv_dout = ~nv_doutn;
 
 wire [12:0] ram_a = a[12:0] - 13'h1000;
-assign pr_i[1].a_addr = {2'd0, ram_a};
+assign pr_i[1].a_addr = {3'd0, ram_a};
 assign pr_i[1].a_d    = req_wdata;
 assign pr_i[1].a_we   = wr & in_ram;
-assign pr_i[1].b_addr = {2'd0, 13'd0};
+assign pr_i[1].b_addr = {3'd0, 13'd0};
 assign pr_i[1].b_d    = 8'd0;
 assign pr_i[1].b_we   = 1'b0;
 assign ram_q = pr_o[1].a_q;
 
-assign pr_i[2].a_addr = {5'd0, a[9:0]};
+assign pr_i[2].a_addr = {6'd0, a[9:0]};
 assign pr_i[2].a_d    = req_wdata;
 assign pr_i[2].a_we   = wr & in_vram;
-assign pr_i[2].b_addr = {5'd0, vram_va};
+assign pr_i[2].b_addr = {6'd0, vram_va};
 assign pr_i[2].b_d    = 8'd0;
 assign pr_i[2].b_we   = 1'b0;
 assign vram_q = pr_o[2].a_q;
 assign vram_vd = pr_o[2].b_q;
 
-assign pr_i[3].a_addr = {3'd0, a[11:0]};
+assign pr_i[3].a_addr = {4'd0, a[11:0]};
 assign pr_i[3].a_d    = req_wdata;
 assign pr_i[3].a_we   = wr & in_chram;
-assign pr_i[3].b_addr = {3'd0, chram_va};
+assign pr_i[3].b_addr = {4'd0, chram_va};
 assign pr_i[3].b_d    = 8'd0;
 assign pr_i[3].b_we   = 1'b0;
 assign chram_q = pr_o[3].a_q;
 assign chram_vd = pr_o[3].b_q;
 
-assign pr_i[4].a_addr = {7'd0, a[7:0]};
+assign pr_i[4].a_addr = {8'd0, a[7:0]};
 assign pr_i[4].a_d    = req_wdata;
 assign pr_i[4].a_we   = wr & in_spr;
-assign pr_i[4].b_addr = {7'd0, spram_va};
+assign pr_i[4].b_addr = {8'd0, spram_va};
 assign pr_i[4].b_d    = 8'd0;
 assign pr_i[4].b_we   = 1'b0;
 assign spram_vd = pr_o[4].b_q;

@@ -1,6 +1,7 @@
-//  Based on MAME votrax.cpp (Olivier Galibert, BSD-3-Clause)
-// Port of MAME src/devices/sound/votrax.cpp (BSD-3-Clause, Olivier Galibert): digital part
-// license:BSD-3-Clause  copyright-holders:Olivier Galibert (MAME votrax.cpp: algorithm, constants).
+//  SPDX-License-Identifier: BSD-3-Clause
+//  Copyright (C) 2026 Rodimus
+//  Port of MAME src/devices/sound/votrax.cpp (license:BSD-3-Clause, copyright-holders: Olivier Galibert):
+//  digital part (algorithm, constants).
 
 module sc01
 #(

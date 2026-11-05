@@ -109,25 +109,20 @@ dpram_dc #(.widthad_a(9)) u_votrax_rom
 
 /////////////////////////////  Shared CPU / sound chip pool  /////////////////////////////
 
-// mcl86_0: 8088 (master mcl86_cpu: BIU + EU + bus glue), logic board
+// mcl86_0: 8088 (x86sv, request / acknowledge bus), logic board
 chip_pool_pkg::mcl86_i_t mcl86_0_i;
 chip_pool_pkg::mcl86_o_t mcl86_0_o;
-mcl86_cpu mcl86_0
-(
-    .clk(clk), .reset(mcl86_0_i.reset), .cpu_clk(mcl86_0_i.cpu_clk), .nmi(mcl86_0_i.nmi), .intr(mcl86_0_i.intr),
-    .req(mcl86_0_o.req), .req_type(mcl86_0_o.req_type), .req_addr(mcl86_0_o.req_addr), .req_wdata(mcl86_0_o.req_wdata),
-    .req_rdata(mcl86_0_i.req_rdata), .req_ack(mcl86_0_i.req_ack)
-);
+x86sv_mcl86 mcl86_0 (.clk(clk), .i(mcl86_0_i), .o(mcl86_0_o));
 
-// t65_0: Rev 1 sound board 6502 (stock T65)
+// t65_0: Rev 1 sound board 6502 (t65sv)
 chip_pool_pkg::t65_i_t t65_0_i;
 chip_pool_pkg::t65_o_t t65_0_o;
 wire [23:0] t65_0_a24;
 wire        t65_0_rw;
-T65 t65_0
+t65sv_T65 t65_0
 (
     .Mode(2'b00), .Res_n(t65_0_i.res_n), .Enable(t65_0_i.enable), .Clk(clk), .Rdy(t65_0_i.rdy), .Abort_n(1'b1),
-    .IRQ_n(t65_0_i.irq_n), .NMI_n(t65_0_i.nmi_n), .SO_n(1'b1), .R_W_n(t65_0_rw), .Sync(), .EF(), .MF(), .XF(), .ML_n(),
+    .IRQ_n(t65_0_i.irq_n), .NMI_n(t65_0_i.nmi_n), .SO_n(1'b1), .R_W_n(t65_0_rw), .Sync(t65_0_o.sync), .EF(), .MF(), .XF(), .ML_n(),
     .VP_n(), .VDA(), .VPA(), .A(t65_0_a24), .DI(t65_0_i.di), .DO(t65_0_o.dout), .Regs(), .NMI_ack()
 );
 assign t65_0_o.a  = t65_0_a24[15:0];
