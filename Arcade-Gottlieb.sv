@@ -143,7 +143,10 @@ localparam CONF_STR = {
 	"P1O[44:41],V Position (CRT),0,+1,+2,+3,+4,+5,+6,+7,-8,-7,-6,-5,-4,-3,-2,-1;",
 	"P1OGI,Scandoubler Fx,None,HQ2x,CRT 25%,CRT 50%,CRT 75%;",
 	"-;",
-	"H1P2,Game Options;",
+	"H4P2,Game Options;",
+	"H2P2O[63:60],Dial Sensitivity,1.0x,0.75x,0.5x,0.25x,0.125x,1.25x,1.5x,2.0x,2.5x,3.0x,3.5x,4.0x,5.0x,6.0x,7.0x,8.0x;",
+	"H2P2O[31],Dial Direction,Normal,Reversed;",
+	"H3P2O[67:64],Trackball Speed,1.0x,0.75x,0.5x,0.25x,0.125x,1.25x,1.5x,2.0x,2.5x,3.0x,3.5x,4.0x,5.0x,6.0x,7.0x,8.0x;",
 	"H1P2-,Artwork (MAME layout views);",
 	"H1P2O[48:45],View,Off,View 1,View 2,View 3,View 4,View 5,View 6,View 7,View 8,View 9,View 10,View 11,View 12,View 13,View 14,View 15;",
 	"H1P2O[49],Backdrop,On,Off;",
@@ -152,16 +155,13 @@ localparam CONF_STR = {
 	"H1P2O[54],Control Panel,On,Off;",
 	"H1P2O[52],Side Art,On,Off;",
 	"H1P2O[53],Zoom to Screen,Off,On;",
-	"H1-;",
+	"H4-;",
 	"P3,Pause Options;",
 	"P3OJ,Pause when OSD is open,On,Off;",
 	"P3OK,Dim video after 10s,On,Off;",
 	"-;",
 	"OR,Autosave NVRAM,On,Off;",
 	"-;",
-	"H2O[30:28],Dial Sensitivity,1.0x,0.75x,0.5x,0.25x,0.125x,1.25x,1.5x,2.0x;",
-	"H2O[31],Dial Direction,Normal,Reversed;",
-	"H2-;",
 	"DIP;",
 	"-;",
 	"R0,Reset;",
@@ -183,7 +183,7 @@ hps_io #(.CONF_STR(CONF_STR)) hps_io
 
 	.buttons(buttons),
 	.status(status),
-	.status_menumask({~cfg_an[2], ~art_avail, direct_video}),
+	.status_menumask({~(art_avail | cfg_an[2] | cfg_an[0]), ~(cfg_an[0] & ~cfg_an[2]), ~cfg_an[2], ~art_avail, direct_video}),   // H4 = Game Options page (artwork / dial / trackball), H3 = trackball games (Reactor, ...), H2 = dial games
 
 	.ioctl_download(ioctl_download),
 	.ioctl_upload(ioctl_upload),
@@ -301,11 +301,17 @@ wire [7:0] track_h, track_v;
 wire       tb_tick;
 ctl_mouse u_ms(.clk(CLK_SYS), .ps2_mouse(ps2_mouse), .ev(ms_ev), .dx(ms_dx), .dy(ms_dy), .btn(ms_btn));
 ctl_tick #(.MODE(1), .DW(14)) u_tbt(.clk(CLK_SYS), .pause(pause_cpu), .vblank(1'b0), .period(14'd16383), .tick(tb_tick));
+// Trackball directions vs joystick directions: rev[1] reverses Y for the trackball (mouse) to match the game's ball; the
+// stick and D-pad are on-screen directions, so their Y is flipped back here (Reactor's joystick up / down had been
+// inverted). Stick Y negated with saturation (-128 -> +127); D-pad up / down swapped.
+wire [7:0]  joy_y_n   = (joy_a0[15:8] == 8'h80) ? 8'h7F : 8'd0 - joy_a0[15:8];
+wire [15:0] tb_stick  = {joy_y_n, joy_a0[7:0]};
+wire [3:0]  tb_dpad   = {dir1[2], dir1[3], dir1[1:0]};
 ctl_trackball #(.CW(16), .OUT_W(8), .MOUSE_SH(7), .STICK_RSH(0), .DPAD_STEP(64), .DZ(24), .LIVE_ANY(1)) u_tb
 (
-	.clk(CLK_SYS), .reset(1'b0), .pause(pause_cpu), .rev(2'b10), .unit_sh(2'd0), .base_sh(4'd8), .speed(2'd0),
+	.clk(CLK_SYS), .reset(1'b0), .pause(pause_cpu), .rev(2'b10), .unit_sh(2'd0), .base_sh(4'd8), .speed(2'd0), .osd_sens(status[66:64]), .sens_fast(status[67]),
 	.mouse_ev(ms_ev), .mouse_dx(ms_dx), .mouse_dy(ms_dy), .spinner(9'd0), .quad_ce(2'b00), .quad_dir(2'b00),
-	.tick(tb_tick), .stick_en(1'b1), .stick(joy_a0), .dpad(dir1), .x(track_h), .y(track_v), .dir(track_dir)
+	.tick(tb_tick), .stick_en(1'b1), .stick(tb_stick), .dpad(tb_dpad), .x(track_h), .y(track_v), .dir(track_dir)
 );
 
 reg [7:0] dip_sw[8] = '{8'hFF,8'hFF,8'hFF,8'hFF,8'h00,8'h00,8'h00,8'h00};
@@ -446,7 +452,7 @@ ctl_tick #(.MODE(0), .DW(1)) u_dft(.clk(CLK_SYS), .pause(pause_cpu), .vblank(bd_
 ctl_dial_mame u_dial
 (
 	.clk(CLK_SYS), .reset(1'b0), .pause(pause_cpu), .frame(dial_frame), .sens(cfg_dsens), .keyd(cfg_dkey),
-	.reverse(status[31]), .osd_sens(status[30:28]), .wheel(1'b0),
+	.reverse(status[31]), .osd_sens(status[62:60]), .sens_fast(status[63]), .wheel(1'b0),
 	.spinner(spinner_0), .mouse_ev(ms_ev), .mouse_d(ms_dx[8:0]), .stick(joy_r0[7:0]), .paddle(8'd0), .use_paddle(1'b0),
 	.dec(kbx[3]), .inc(kbx[4]), .pos(dial_pos)
 );
